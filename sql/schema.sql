@@ -10,34 +10,36 @@ CREATE TABLE Customers (
 
 CREATE TABLE Devices (
     device_id SERIAL PRIMARY KEY,
-    custumer_id INTEGER NOT NULL REFERENCES Customers(customer_id),
+    custuoer_id INTEGER NOT NULL REFERENCES Customers(customer_id),
     device_type VARCHAR NOT NULL,
     brand VARCHAR,
     model VARCHAR NOT NULL,
     serial_number VARCHAR NOT NULL UNIQUE,
-    purchase_date DATE NOT NULL
-        CHECK (purchase_date <= CURRENT_DATE),
+    purchase_date DATE NOT NULL,
     warranty_duration INTEGER
         CHECK (warranty_duration > 0)
 );
 
-CREATE TABLE Employee(
+CREATE TABLE Employee (
     employee_id SERIAL PRIMARY KEY,
     first_name VARCHAR NOT NULL,
     last_name VARCHAR NOT NULL,
     employee_role VARCHAR NOT NULL
-        CHECK (employee_role in ('inspector', 'technician', 'trainee')),
+        CHECK (employee_role IN ('inspector', 'technician', 'trainee')),
     email VARCHAR NOT NULL UNIQUE
-        CHECK (email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$')
+        CHECK (email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$'),
+
+    CONSTRAINT employee_id_role_unique
+        UNIQUE (employee_id, employee_role)
+
 );
 
 CREATE TABLE RepairCases(
     repair_id SERIAL PRIMARY KEY,
     device_id INTEGER NOT NULL REFERENCES Devices(device_id),
-    intake_employee_id INTEGER REFERENCES Employee(employee_id),
+    intake_employee_id INTEGER NOT NULL REFERENCES Employee(employee_id),
     reported_problem TEXT,
-    received_at TIMESTAMP NOT NULL
-        CHECK(received_at <= CURRENT_TIMESTAMP),
+    received_at TIMESTAMP NOT NULL,
     repair_status VARCHAR NOT NULL  
         CHECK (repair_status IN ('received', 'under review', 'approved', 'being repaired', 'ready','declined')),
     repair_priority VARCHAR NOT NULL
@@ -70,4 +72,67 @@ CREATE TABLE PartUsage(
     part_id INTEGER NOT NULL REFERENCES Parts(part_id),
     quantity INTEGER NOT NULL
         CHECK (quantity > 0)
+);
+
+CREATE TABLE Diagnoses (
+    diagnosis_id SERIAL PRIMARY KEY,
+    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    technician_id INTEGER NOT NULL,
+    employee_role VARCHAR NOT NULL DEFAULT 'technician'
+        CHECK (employee_role = 'technician'),
+    diagnosis_description TEXT NOT NULL,
+    recommended_actions TEXT,
+    diagnosis_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (technician_id, employee_role)
+        REFERENCES Employee(employee_id, employee_role)
+);
+
+CREATE TABLE Inspections (
+    inspection_id SERIAL PRIMARY KEY,
+    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    inspector_id INTEGER NOT NULL,
+    employee_role VARCHAR NOT NULL DEFAULT 'inspector'
+        CHECK (employee_role = 'inspector'),
+    inspection_date TIMESTAMP NOT NULL,
+    passed BOOLEAN NOT NULL,
+    inspection_notes TEXT,
+
+    FOREIGN KEY (inspector_id, employee_role)
+        REFERENCES Employee(employee_id, employee_role)
+);
+
+CREATE TABLE WorkOrderLines(
+    work_line_id SERIAL PRIMARY KEY,
+    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    technician_id INTEGER NOT NULL,
+    employee_role VARCHAR NOT NULL DEFAULT 'technician'
+        CHECK (employee_role IN ('technician', 'trainee')),
+    work_description TEXT,
+    started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    completed_at TIMESTAMP,
+
+    CHECK (completed_at IS NULL OR completed_at >= started_at),
+    FOREIGN KEY (technician_id, employee_role)
+        REFERENCES Employee(employee_id, employee_role)
+);
+
+CREATE TABLE WorkApprovals(
+    approval_id SERIAL PRIMARY KEY,
+    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    approufhfyved_by_customer BOOLEAN NOT NULL,
+    approved_at TIMESTAMP NOT NULL,
+    estimated_cost NUMERIC NOT NULL
+        CHECK (estimated_cost >= 0),
+    customer_comment TEXT
+);
+
+CREATE TABLE Returns(
+    return_id SERIAL PRIMARY KEY,
+    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    received_by_customer BOOLEAN NOT NULL DEFAULT FALSE,
+    customer_feedback TEXT,
+    returned_at TIMESTAMP,
+
+    CHECK (NOT received_by_customer OR returned_at IS NOT NULL)
 );
