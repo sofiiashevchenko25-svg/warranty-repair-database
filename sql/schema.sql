@@ -44,3 +44,30 @@ CREATE TABLE RepairCases(
         CHECK (repair_priority IN ('low', 'medium', 'high'))
 );
 
+CREATE TABLE Parts (
+    part_id SERIAL PRIMARY KEY,
+    part_name VARCHAR NOT NULL,
+    manufacturer VARCHAR,
+    part_number VARCHAR UNIQUE NOT NULL,
+    unit_price NUMERIC NOT NULL
+        CHECK (unit_price > 0)
+);
+
+CREATE TABLE Inventory(
+    part_id INTEGER PRIMARY KEY
+        REFERENCES Parts(part_id),
+    quantity_available INTEGER NOT NULL
+        CHECK (quantity_available >= 0),
+    quantity_reserved INTEGER NOT NULL DEFAULT 0
+        CHECK (quantity_reserved >= 0
+        AND quantity_reserved <= quantity_available),
+    last_update TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE PartUsage(
+    usage_id SERIAL PRIMARY KEY,
+    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    part_id INTEGER NOT NULL REFERENCES Parts(part_id),
+    quantity INTEGER NOT NULL
+        CHECK (quantity > 0)
+);
