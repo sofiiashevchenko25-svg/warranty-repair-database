@@ -120,7 +120,7 @@ CREATE TABLE WorkOrderLines(
 CREATE TABLE WorkApprovals(
     approval_id SERIAL PRIMARY KEY,
     repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
-    approufhfyved_by_customer BOOLEAN NOT NULL,
+    approved_by_customer BOOLEAN NOT NULL,
     approved_at TIMESTAMP NOT NULL,
     estimated_cost NUMERIC NOT NULL
         CHECK (estimated_cost >= 0),
