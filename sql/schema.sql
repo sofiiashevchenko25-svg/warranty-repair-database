@@ -10,7 +10,7 @@ CREATE TABLE Customers (
 
 CREATE TABLE Devices (
     device_id SERIAL PRIMARY KEY,
-    custuoer_id INTEGER NOT NULL REFERENCES Customers(customer_id),
+    customer_id INTEGER NOT NULL REFERENCES Customers(customer_id),
     device_type VARCHAR NOT NULL,
     brand VARCHAR,
     model VARCHAR NOT NULL,
