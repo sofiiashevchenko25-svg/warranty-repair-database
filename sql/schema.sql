@@ -77,7 +77,7 @@ CREATE TABLE PartUsage(
 
 CREATE TABLE Diagnoses (
     diagnosis_id SERIAL PRIMARY KEY,
-    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),,
+    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),
     technician_id INTEGER NOT NULL,
     employee_role VARCHAR NOT NULL DEFAULT 'technician'
         CHECK (employee_role = 'technician'),
@@ -124,7 +124,7 @@ CREATE TABLE WorkOrderLines(
 
 CREATE TABLE WorkApprovals(
     approval_id SERIAL PRIMARY KEY,
-    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),,
+    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),
     approved_by_customer BOOLEAN NOT NULL,
     approved_at TIMESTAMP NOT NULL,
     estimated_cost NUMERIC NOT NULL
@@ -134,7 +134,7 @@ CREATE TABLE WorkApprovals(
 
 CREATE TABLE Returns(
     return_id SERIAL PRIMARY KEY,
-    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),,
+    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),
     received_by_customer BOOLEAN NOT NULL DEFAULT FALSE,
     customer_feedback TEXT,
     returned_at TIMESTAMP,
