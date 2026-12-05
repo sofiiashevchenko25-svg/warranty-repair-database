@@ -434,6 +434,14 @@ WHERE employee_role = 'inspector';
            5 | Ada        | Lisova    | inspector
 (2 rows)
 
+
+NOTICE:  Inspection recorded successfully.
+NOTICE:  Inspection ID: 5, Repair ID: 6, Passed: t
+NOTICE:  Repair status: ready
+NOTICE:  Return record created. Return ID: 5
+
+
+
 Rework — повторний ремонт
 Таблиці: workorderlines, repaircases
 Створюємо новий запис роботи з описом проблеми, виявленої інспектором. Попередня історія зберігається.
