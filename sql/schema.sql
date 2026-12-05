@@ -11,7 +11,8 @@ CREATE TABLE Customers (
 CREATE TABLE Devices (
     device_id SERIAL PRIMARY KEY,
     customer_id INTEGER NOT NULL REFERENCES Customers(customer_id),
-    device_type VARCHAR NOT NULL,
+    device_type VARCHAR NOT NULL
+        CHECK (device_type IN ('phone', 'laptop', 'tablet', 'headphones')),
     brand VARCHAR,
     model VARCHAR NOT NULL,
     serial_number VARCHAR NOT NULL UNIQUE,
@@ -76,7 +77,7 @@ CREATE TABLE PartUsage(
 
 CREATE TABLE Diagnoses (
     diagnosis_id SERIAL PRIMARY KEY,
-    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),
     technician_id INTEGER NOT NULL,
     employee_role VARCHAR NOT NULL DEFAULT 'technician'
         CHECK (employee_role = 'technician'),
@@ -109,17 +110,21 @@ CREATE TABLE WorkOrderLines(
     employee_role VARCHAR NOT NULL DEFAULT 'technician'
         CHECK (employee_role IN ('technician', 'trainee')),
     work_description TEXT,
-    started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    started_at TIMESTAMP,
     completed_at TIMESTAMP,
+    work_status VARCHAR NOT NULL
+        CHECK (work_status IN ('waiting', 'started', 'finished')), --added coma
 
-    CHECK (completed_at IS NULL OR completed_at >= started_at),
+    CHECK (completed_at IS NULL OR (
+        started_at IS NOT NULL
+        AND completed_at >= started_at)),
     FOREIGN KEY (technician_id, employee_role)
         REFERENCES Employee(employee_id, employee_role)
 );
 
 CREATE TABLE WorkApprovals(
     approval_id SERIAL PRIMARY KEY,
-    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),
     approved_by_customer BOOLEAN NOT NULL,
     approved_at TIMESTAMP NOT NULL,
     estimated_cost NUMERIC NOT NULL
@@ -129,7 +134,7 @@ CREATE TABLE WorkApprovals(
 
 CREATE TABLE Returns(
     return_id SERIAL PRIMARY KEY,
-    repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
+    repair_id INTEGER NOT NULL UNIQUE REFERENCES RepairCases(repair_id),
     received_by_customer BOOLEAN NOT NULL DEFAULT FALSE,
     customer_feedback TEXT,
     returned_at TIMESTAMP,

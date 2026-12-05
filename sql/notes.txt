@@ -1,0 +1,445 @@
+--------
+Операція	                        Що має відбуватися
+1. Прийом пристрою          	Створення RepairCase зі статусом received
+2. Діагностика	                Створення Diagnosis, визначення гарантії
+3. Погодження	                Фіксація рішення клієнта в WorkApprovals
+4. Резервування запчастин   	Перевірка залишків і резервування потрібної кількості
+5. Початок ремонту	            Створення/оновлення WorkOrderLine, зміна статусу
+6. Завершення ремонту       	Фіксація виконаної роботи та використаних деталей
+7. Інспекція	                Створення Inspection із результатом перевірки
+8. Повторний ремонт	            Створення нової WorkOrderLine після невдалої інспекції
+9. Повернення пристрою      	Створення Returns або оновлення запису після отримання клієнтом
+
+------------------------------------------------
+звязок між таблицями
+--------------+--------------------+---------------+----------------
+ devices        | customer_id        | customers     | customer_id
+ diagnoses      | repair_id          | repaircases   | repair_id
+ diagnoses      | employee_role      | employee      | employee_role
+ diagnoses      | employee_role      | employee      | employee_id
+ diagnoses      | technician_id      | employee      | employee_role
+ diagnoses      | technician_id      | employee      | employee_id
+ inspections    | repair_id          | repaircases   | repair_id
+ inspections    | inspector_id       | employee      | employee_id
+ inspections    | inspector_id       | employee      | employee_role
+ inspections    | employee_role      | employee      | employee_id
+ inspections    | employee_role      | employee      | employee_role
+ inventory      | part_id            | parts         | part_id
+ partusage      | part_id            | parts         | part_id
+ partusage      | repair_id          | repaircases   | repair_id
+ repaircases    | device_id          | devices       | device_id
+ repaircases    | intake_employee_id | employee      | employee_id
+ returns        | repair_id          | repaircases   | repair_id
+ workapprovals  | repair_id          | repaircases   | repair_id
+ workorderlines | technician_id      | employee      | employee_role
+ workorderlines | repair_id          | repaircases   | repair_id
+ workorderlines | employee_role      | employee      | employee_role
+ workorderlines | employee_role      | employee      | employee_id
+ workorderlines | technician_id      | employee      | employee_id
+
+ SELECT *
+ FROM repaircases
+ ORDER BY repair_id
+
+  repair_id | device_id | intake_employee_id |                    reported_problem             |     received_at     | repair_status  | repair_priority 
+-----------+-----------+--------------------+-------------------------
+-------------------------------+---------------------+----------------+-----------------
+         1 |         1 |                  4 | Laptop overheats and shuts down during intensive tasks | 2026-11-28 09:30:00 | being repaired | high
+         2 |         2 |                  5 | Phone battery drains unusually fast                    | 2026-11-29 11:15:00 | declined       | medium
+         3 |         3 |                  4 | Left earbud produces distorted sound                   | 2026-11-30 14:20:00 | under review   | medium
+         4 |         4 |                  1 | Tablet screen occasionally stops responding            | 2026-12-01 10:00:00 | received       | low
+         5 |         5 |                  5 | Laptop does not turn on                                | 2026-12-02 08:45:00 | approved       | high
+
+SELECT *
+FROM inventory
+ORDER BY part_id;
+
+ part_id | quantity_available | quantity_reserved |        last_update         
+---------+--------------------+-------------------+----------------------------
+       1 |                  8 |                 1 | 2026-12-02 09:00:00
+       2 |                 12 |                 0 | 2026-12-03 11:27:09.044223
+       3 |                  5 |                 5 | 2026-12-02 09:00:00
+       4 |                  0 |                 0 | 2026-12-03 11:27:09.044223
+       5 |                 10 |                 2 | 2026-12-03 11:27:09.044223
+
+//бізнес правило: Кількість зарезервованих деталей не може перевищувати доступну
+
+--------------------------------------------------------
+перевірка таблиць:
+
+inventory:
+
+SELECT part_id,
+        quantity_available,
+        quantity_reserved,
+        quantity_available - quantity_reserved AS quantity_free
+FROM inventory
+ORDER BY part_id;
+
+part_id | quantity_available | quantity_reserved | quantity_free 
+---------+--------------------+-------------------+---------------
+       1 |                  8 |                 1 |             7
+       2 |                 12 |                 0 |            12
+       3 |                  5 |                 5 |             0
+       4 |                  0 |                 0 |             0
+       5 |                 10 |                 2 |             8
+(5 rows)
+
+перевірка бізнес логіки:
+
+SELECT *
+FROM inventory
+WHERE quantity_available < 0
+OR quantity_reserved < 0
+OR quantity_reserved > quantity_available
+
+-> 0 rows
+
+inventory Checks in schema:
+CHECK (quantity_available >= 0),
+CHECK (quantity_reserved >= 0
+AND quantity_reserved <= quantity_available),
+
+
+employee:
+
+SELECT *
+FROM employee
+ORDER By employee_id;
+
+ employee_id | first_name | last_name | employee_role |       email        
+-------------+------------+-----------+---------------+--------------------
+           1 | Mykola     | Dotsenko  | technician    | mykola@example.com
+           2 | Lecya      | Us        | technician    | lecya@example.com
+           3 | Oksana     | Homenko   | technician    | oksana@example.com
+           4 | Kyrylo     | Voichenko | inspector     | kyrylo@example.com
+           5 | Ada        | Lisova    | inspector     | ada@example.com
+           6 | Taras      | Markevych | trainee       | taras@example.com
+(6 rows)
+
+
+devices and customers
+devices: CHECK (warranty_duration > 0)
+customers: CHECK (email......)
+
+SELECT *
+FROM devices d
+JOIN customers c
+ON d.customer_id = c.customer_id
+ORDER BY d.device_id;
+
+ device_id | customer_id | device_type |  brand  |           model            | serial_number | purchase_date | warranty_duration | customer_id | first_name |     last_name     |     phone     |         email          |          date_reg          
+-----------+-------------+-------------+---------+----------------------------+---------------+---------------+-------------------+-------------+------------+-------------------+---------------+------------------------+----------------------------
+         1 |           2 | laptop      | Apple   | Apple MacBook Air          | H9K4M2X7Q1    | 2025-12-21    |                24 |           2 | Maksym     | Shevchenko        | +380501234568 | maksym@example.com     | 2026-12-03 11:27:09.030553
+         2 |           4 | phone       | Samsung | Samsung Galaxy S26 Ultra   | R58X304K92P   | 2025-12-21    |                 6 |           4 | Maria      | Shevchuk-Karpenko |               | maria@example.com      | 2026-11-11 14:30:00
+         3 |           3 | headphones  | Apple   | AirPods Pro 3 (MTJV3UA/A)  | G2R9T5Y8J4    | 2024-05-16    |                12 |           3 | Iryna      | Melnyk            |               | iryna@example.com      | 2026-12-03 11:27:09.030553
+         4 |           3 | tablet      | Apple   | iPad Pro 11 M5 (MVV83UA/A) | C4V8N1Q6W3    | 2026-06-18    |                   |           3 | Iryna      | Melnyk            |               | iryna@example.com      | 2026-12-03 11:27:09.030553
+         5 |           1 | laptop      |         | Acer Nitro                 | R52X408B73K   | 2026-12-02    |                   |           1 | Anna       | Koval             | +380501234567 | anna.koval@example.com | 2026-12-01 10:15:00
+(5 rows)
+
+RepairCase:
+
+CHECK (repair_status IN ('received', 'under review', 'approved', 'being repaired', 'ready','declined')),
+CHECK (repair_priority IN ('low', 'medium', 'high'))
+
+SELECT * 
+FROM repaircases r
+ORDER BY r.repair_id;
+
+ repair_id | device_id | intake_employee_id |                    reported_problem                    |     received_at     | repair_status  | repair_priority 
+-----------+-----------+--------------------+--------------------------------------------------------+---------------------+----------------+-----------------
+         1 |         1 |                  4 | Laptop overheats and shuts down during intensive tasks | 2026-11-28 09:30:00 | being repaired | high
+         2 |         2 |                  5 | Phone battery drains unusually fast                    | 2026-11-29 11:15:00 | declined       | medium
+         3 |         3 |                  4 | Left earbud produces distorted sound                   | 2026-11-30 14:20:00 | under review   | medium
+         4 |         4 |                  1 | Tablet screen occasionally stops responding            | 2026-12-01 10:00:00 | received       | low
+         5 |         5 |                  5 | Laptop does not turn on                                | 2026-12-02 08:45:00 | approved       | high
+(5 rows)
+
+SELECT * 
+FROM repaircases r
+JOIN devices d
+ON r.device_id = d.device_id
+JOIN customers c
+ON d.customer_id = c.customer_id
+ORDER BY r.repair_id;
+
+repair_id | device_id | intake_employee_id |                    reported_problem                    |     received_at     | repair_status  | repair_priority | device_id | customer_id | device_type |  brand  |           model            | serial_number | purchase_date | warranty_duration | customer_id | first_name |     last_name     |     phone     |         email          |          date_reg          
+-----------+-----------+--------------------+--------------------------------------------------------+---------------------+----------------+-----------------+-----------+-------------+-------------+---------+----------------------------+---------------+---------------+-------------------+-------------+------------+-------------------+---------------+------------------------+----------------------------
+         1 |         1 |                  4 | Laptop overheats and shuts down during intensive tasks | 2026-11-28 09:30:00 | being repaired | high            |         1 |           2 | laptop      | Apple   | Apple MacBook Air          | H9K4M2X7Q1    | 2025-12-21    |                24 |           2 | Maksym     | Shevchenko        | +380501234568 | maksym@example.com     | 2026-12-03 11:27:09.030553
+         2 |         2 |                  5 | Phone battery drains unusually fast                    | 2026-11-29 11:15:00 | declined       | medium          |         2 |           4 | phone       | Samsung | Samsung Galaxy S26 Ultra   | R58X304K92P   | 2025-12-21    |                 6 |           4 | Maria      | Shevchuk-Karpenko |               | maria@example.com      | 2026-11-11 14:30:00
+         3 |         3 |                  4 | Left earbud produces distorted sound                   | 2026-11-30 14:20:00 | under review   | medium          |         3 |           3 | headphones  | Apple   | AirPods Pro 3 (MTJV3UA/A)  | G2R9T5Y8J4    | 2024-05-16    |                12 |           3 | Iryna      | Melnyk            |               | iryna@example.com      | 2026-12-03 11:27:09.030553
+         4 |         4 |                  1 | Tablet screen occasionally stops responding            | 2026-12-01 10:00:00 | received       | low             |         4 |           3 | tablet      | Apple   | iPad Pro 11 M5 (MVV83UA/A) | C4V8N1Q6W3    | 2026-06-18    |                   |           3 | Iryna      | Melnyk            |               | iryna@example.com      | 2026-12-03 11:27:09.030553
+         5 |         5 |                  5 | Laptop does not turn on                                | 2026-12-02 08:45:00 | approved       | high            |         5 |           1 | laptop      |         | Acer Nitro                 | R52X408B73K   | 2026-12-02    |                   |           1 | Anna       | Koval             | +380501234567 | anna.koval@example.com | 2026-12-01 10:15:00
+(5 rows)
+
+
+
+---------------------------------------------------------------------------------------------------------
+
+Intake — приймання пристрою
+Таблиця: repaircases
+Створюємо новий ремонт, вказуємо пристрій, працівника, проблему, дату та пріоритет. Початковий статус — received.
+
+SELECT d.device_id,
+        r.repair_id,
+        r.intake_employee_id,
+        r.reported_problem,
+        r.received_at,
+        r.repair_status,
+        r.repair_priority
+FROM RepairCases r
+JOIN Devices d ON r.device_id = d.device_id
+WHERE r.repair_status = 'received'
+ORDER BY r.repair_id;
+
+
+ device_id | repair_id | intake_employee_id |              reported_problem               |     received_at     | repair_status | repair_priority 
+-----------+-----------+--------------------+---------------------------------------------+---------------------+---------------+-----------------
+         4 |         4 |                  1 | Tablet screen occasionally stops responding | 2026-12-01 10:00:00 | received      | low
+(1 row)
+
+Diagnosis — діагностика та гарантія
+
+Таблиці: diagnoses, repaircases, devices
+
+Перевіряємо гарантію, роль техніка, записуємо діагноз та оновлюємо статус.
+
+
+
+Approval — погодження клієнта
+
+Таблиці: workapprovals, repaircases, returns
+
+Записуємо рішення клієнта. За згоди — approved, за відмови — declined і створюємо повернення.
+
+
+
+Reserve Parts — резервування деталей
+
+Таблиці: inventory, partusage
+
+Блокуємо записи інвентарю, перевіряємо вільну кількість та резервуємо деталі в межах однієї транзакції.
+
+
+
+Start Repair — початок ремонту
+
+Таблиці: workorderlines, repaircases
+
+Перевіряємо погодження, черговість та призначення техніка. Створюємо запис про роботу.
+
+
+
+Finish Repair — завершення ремонту
+
+Таблиці: workorderlines, partusage, inventory
+
+Фіксуємо завершення роботи, фактичне використання деталей та коригуємо резерв.
+
+
+
+Inspection — перевірка якості
+
+Таблиці: inspections, repaircases
+
+Перевіряємо роль інспектора та записуємо результат через passed: TRUE або FALSE. За успіху — ready, за невдачі — being repaired.
+
+
+
+Rework — повторний ремонт
+
+Таблиці: workorderlines, repaircases
+
+Створюємо новий запис роботи з описом проблеми, виявленої інспектором. Попередня історія зберігається.
+
+
+
+Return — повернення пристрою
+
+Таблиці: returns, repaircases
+
+Створюємо або оновлюємо запис повернення, фіксуємо факт отримання пристрою клієнтом і дату.
+
+
+old data
+--------------------------------
+new data
+
+
+Intake — приймання пристрою
+Таблиця: repaircases
+Створюємо новий ремонт, вказуємо пристрій, працівника, проблему, дату та пріоритет. Початковий статус — received.
+
+SELECT *
+FROM repaircases
+ORDER BY repair_id DESC
+LIMIT 1;
+
+ repair_id | device_id | intake_employee_id | reported_problem |        received_at         | repair_status | repair_priority 
+-----------+-----------+--------------------+------------------+----------------------------+---------------+-----------------
+         6 |         1 |                  4 | Test problem     | 2026-12-05 12:09:10.211839 | received      | high
+(1 row)
+
+
+Diagnosis — діагностика та гарантія
+Таблиці: diagnoses, repaircases, devices
+Перевіряємо гарантію, роль техніка, записуємо діагноз та оновлюємо статус.
+
+SELECT *
+FROM diagnoses
+WHERE repair_id = 6;
+
+
+ diagnosis_id | repair_id | technician_id | employee_role | diagnosis_description |    recommended_actions    |        diagnosis_at        
+--------------+-----------+---------------+---------------+-----------------------+---------------------------+----------------------------
+            6 |         6 |             1 | technician    |  test diagnosis       |  test recommended actions | 2026-12-05 13:04:03.486464
+(1 row)
+
+
+SELECT repair_id, repair_status
+FROM repaircases
+WHERE repair_id = 6;
+
+ repair_id | repair_status 
+-----------+---------------
+         6 | approved
+(1 row)
+
+Approval — погодження клієнта
+Таблиці: workapprovals, repaircases, returns
+Записуємо рішення клієнта. За згоди — approved, за відмови — declined і створюємо повернення.
+
+SELECT
+    rc.repair_id,
+    rc.repair_status,
+    d.diagnosis_id,
+    wa.approval_id,
+    wa.approved_by_customer,
+    wa.approved_at,
+    wa.estimated_cost,
+    wa.customer_comment,
+    r.return_id,
+    r.received_by_customer,
+    r.returned_at
+FROM RepairCases rc
+LEFT JOIN Diagnoses d
+    ON rc.repair_id = d.repair_id
+LEFT JOIN WorkApprovals wa
+    ON rc.repair_id = wa.repair_id
+LEFT JOIN Returns r
+    ON rc.repair_id = r.repair_id
+WHERE rc.repair_id = 6;
+
+ repair_id | repair_status | diagnosis_id | approval_id | approved_by_customer |        approved_at         | estimated_cost |     customer_comment     | return_id | received_by_customer | returned_at 
+-----------+---------------+--------------+-------------+----------------------+----------------------------+----------------+--------------------------+-----------+----------------------+-------------
+         6 | approved      |            6 |           4 | t                    | 2026-12-05 14:01:04.913715 |           0.00 | Approved. Test Approval. |           |                      | 
+(1 row)
+
+Reserve Parts — резервування деталей
+Таблиці: inventory, partusage
+Блокуємо записи інвентарю, перевіряємо вільну кількість та резервуємо деталі в межах однієї транзакції.
+
+NOTICE:  Part reserved successfully. Usage ID: 6, Reserved Quantity: 1
+NOTICE:  Repair ID: 6, Part ID: 1, New Reserved Quantity: 3
+
+SELECT *
+FROM PartUsage
+WHERE repair_id = 6
+AND part_id = 1;
+
+ usage_id | repair_id | part_id | quantity 
+----------+-----------+---------+----------
+        6 |         6 |       1 |        1
+(1 row)
+
+SELECT quantity_available,
+       quantity_reserved,
+       quantity_available - quantity_reserved AS quantity_free
+FROM Inventory
+WHERE part_id = 1;
+
+ quantity_available | quantity_reserved | quantity_free 
+--------------------+-------------------+---------------
+                  8 |                 3 |             5
+(1 row)
+
+Start Repair — початок ремонту
+Таблиці: workorderlines, repaircases
+Перевіряємо погодження, черговість та призначення техніка. Створюємо запис про роботу.
+
+SELECT rc.repair_id,
+       rc.repair_status,
+       wol.work_line_id,
+       wol.technician_id,
+       wol.work_status,
+       wol.started_at
+FROM RepairCase rc
+LEFT JOIN WorkOrderLine wol
+ON rc.repair_id = wol.repair_id
+WHERE rc.repair_id = 6;
+
+
+ repair_id | repair_status  | work_line_id | technician_id | work_status |         started_at         
+-----------+----------------+--------------+---------------+-------------+----------------------------
+         6 | being repaired |            8 |             1 | started     | 2026-12-05 16:50:04.231788
+(1 row)
+
+
+
+Finish Repair — завершення ремонту
+Таблиці: workorderlines, partusage, inventory
+Фіксуємо завершення роботи, фактичне використання деталей та коригуємо резерв.
+
+NOTICE:  Repair work finished successfully. Work Line ID: 8, Repair ID: 6
+
+SELECT work_line_id, repair_id, work_status, completed_at, work_description
+FROM WorkOrderLines
+WHERE work_line_id = 8;
+
+ work_line_id | repair_id | work_status |       completed_at        |   work_description    
+--------------+-----------+-------------+---------------------------+-----------------------
+            8 |         6 | finished    | 2026-12-05 17:40:15.76558 | Test work description
+(1 row)
+
+SELECT part_id, quantity_available, quantity_reserved, last_update
+FROM Inventory
+WHERE part_id = 1;
+
+ part_id | quantity_available | quantity_reserved |        last_update        
+---------+--------------------+-------------------+---------------------------
+       1 |                  7 |                 2 | 2026-12-05 17:40:15.76558
+(1 row)
+
+SELECT *
+FROM PartUsage
+WHERE repair_id = 6;
+
+WHERE repair_id = 6;
+ usage_id | repair_id | part_id | quantity 
+----------+-----------+---------+----------
+        6 |         6 |       1 |        1
+(1 row)
+
+Inspection — перевірка якості
+Таблиці: inspections, repaircases
+Перевіряємо роль інспектора та записуємо результат через passed: TRUE або FALSE. За успіху — ready, за невдачі — being repaired.
+
+ SELECT employee_id, first_name, last_name, employee_role
+FROM Employee
+WHERE employee_role = 'inspector';
+
+ employee_id | first_name | last_name | employee_role 
+-------------+------------+-----------+---------------
+           4 | Kyrylo     | Voichenko | inspector
+           5 | Ada        | Lisova    | inspector
+(2 rows)
+
+Rework — повторний ремонт
+Таблиці: workorderlines, repaircases
+Створюємо новий запис роботи з описом проблеми, виявленої інспектором. Попередня історія зберігається.
+
+
+
+Return — повернення пристрою
+Таблиці: returns, repaircases
+Створюємо або оновлюємо запис повернення, фіксуємо факт отримання пристрою клієнтом і дату.
