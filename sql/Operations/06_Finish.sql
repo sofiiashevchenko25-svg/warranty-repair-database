@@ -104,8 +104,9 @@ BEGIN
             ': reserved ' || v_usage.quantity ||
             ', used ' || v_actual_used_quantity;
 
-        -- Remove processed reservation
-        DELETE FROM PartUsage
+        -- Save actual parts usage
+        UPDATE PartUsage
+        SET quantity = v_actual_used_quantity
         WHERE usage_id = v_usage.usage_id;
       
     END LOOP;

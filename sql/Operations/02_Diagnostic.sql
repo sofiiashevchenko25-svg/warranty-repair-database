@@ -91,7 +91,10 @@ END IF;
 
 --Determine the new repair status based on warranty and diagnosis.
 UPDATE RepairCases
-SET repair_status = 'under review'
+SET repair_status = CASE
+    WHEN v_is_under_warranty THEN 'under review'
+    ELSE 'declined'
+END
 WHERE repair_id = v_repair_id;
 
 ---Insert the diagnosis into the Diagnoses table.

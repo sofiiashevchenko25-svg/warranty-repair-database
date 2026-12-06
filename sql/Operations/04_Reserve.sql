@@ -43,6 +43,7 @@ IF NOT FOUND THEN
     RAISE EXCEPTION 'Repair case ID % does not exist.', v_repair_id;
 END IF;
 
+
 IF v_repair_status NOT IN ('approved', 'being repaired') THEN
     RAISE EXCEPTION
         'Cannot reserve parts for repair with status %.',
@@ -54,6 +55,18 @@ END IF;
 IF NOT EXISTS (SELECT 1 FROM WorkApprovals WHERE repair_id = v_repair_id AND approved_by_customer = TRUE) THEN
         RAISE EXCEPTION 'Approval does not exist for repair case ID %.', v_repair_id;
     END IF;
+
+-- Check if the part is already reserved for this repair case.
+IF EXISTS (
+    SELECT 1
+    FROM PartUsage
+    WHERE repair_id = v_repair_id
+      AND part_id = v_part_id
+) THEN
+    RAISE EXCEPTION
+        'Part ID % is already reserved for repair case ID %.',
+        v_part_id, v_repair_id;
+END IF;
 --Block the Inventory record 
 
 SELECT quantity_available, quantity_reserved
