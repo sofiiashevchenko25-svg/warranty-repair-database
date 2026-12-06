@@ -37,15 +37,22 @@ BEGIN
     END IF;
 
 -- Check if repair case is approved
-    IF v_repair_status <> 'approved' THEN
+    IF v_repair_status NOT IN ('approved', 'being repaired') THEN
         RAISE EXCEPTION 'Repair case with ID % is not approved. Current status: %', v_repair_id, v_repair_status;
     END IF;
 
 --check if employee is a technician
-    IF NOT EXISTS (SELECT 1 FROM Employee WHERE employee_id = v_technician_id AND employee_role = 'technician') THEN
-        RAISE EXCEPTION 'Employee with ID % is not a technician.', v_technician_id;
-    END IF;
+   PERFORM 1
+   FROM Employee
+   WHERE empolyee_id = v_technician_id
+   AND empolyee_role = 'technician'
+   FOR UPDATE
 
+   IF NOT FOUND THEN
+    RAISE EXCEPTION
+        'Employee with ID % is not a technician.',
+        v_technician_id;
+    END IF;
 --Check technician work queue for higher priority or earlier received work
 
 IF EXISTS (SELECT 1 
@@ -75,29 +82,16 @@ AND work_status = 'waiting'
 FOR UPDATE;
 
 IF FOUND THEN
-    -- Update existing work order line to in progress
-    UPDATE WorkOrderLines
+    UPDATE Work OrderLines
     SET work_status = 'started',
         started_at = CURRENT_TIMESTAMP
-    WHERE work_line_id = v_work_line_id;
+        WHERE work_line_id = v_work_line_id;
 ELSE
-    -- Insert new work order line
-    INSERT INTO WorkOrderLines (
-        repair_id, 
-        technician_id, 
-        employee_role,
-        work_description, 
-        started_at, 
-        work_status)
-    VALUES (
-        v_repair_id, 
-        v_technician_id, 
-        'technician',
-        v_work_description, 
-        CURRENT_TIMESTAMP, 
-        'started')
-    
-    RETURNING work_line_id INTO v_work_line_id;
+
+    RAISE EXCEPTION
+        'No waiting work order found for repair ID % and technician ID %.',
+        v_repair_id, v_technician_id;
+
 END IF;
 
 -- Update repair case status to being repaired
