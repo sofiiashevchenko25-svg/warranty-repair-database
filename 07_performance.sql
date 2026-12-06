@@ -1,6 +1,5 @@
 -- 07_performance.sql — аналіз продуктивності
 
-
 -- 1. Генерація даних
 SELECT setseed(0.42);
 
@@ -61,7 +60,7 @@ FROM RepairCases r
 WHERE r.device_id = 1000
 ORDER BY r.received_at;
 
-CREATE INDEX idx_repaircases_device ON RepairCases (device_id);
+CREATE INDEX idx_repaircases_device ON RepairCases (device_id, received_at);
 ANALYZE RepairCases;
 
 -- A2. Після індексу
@@ -91,7 +90,7 @@ ANALYZE WorkOrderLines;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT r.repair_id, d.brand, d.model, r.repair_priority, r.received_at
 FROM RepairCases r
-JOIN WorkOrderLines w ON w.rpair_id = r.repair_id
+JOIN WorkOrderLines w ON w.repair_id = r.repair_id
 JOIN Devices d ON d.device_id = r.device_id
 WHERE w.work_status = 'waiting'
 ORDER BY CASE r.repair_priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
@@ -101,7 +100,7 @@ ORDER BY CASE r.repair_priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 E
 SELECT count(*) AS queue_rows
 FROM RepairCases r
 JOIN WorkOrderLines w ON w.repair_id = r.repair_id
-WHERE w.work_status'waiting';
+WHERE w.work_status = 'waiting';
 
 -- 4. Розмір таблиць та індексів
 SELECT relname AS name, pg_size_pretty(pg_relation_size(oid)) AS size

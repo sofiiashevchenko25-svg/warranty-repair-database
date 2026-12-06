@@ -1,5 +1,4 @@
-Вивід 07_performance.sql — тестовий запуск у PostgreSQL 16 (тестове середовище Claude), 04.12.2026.
-Схема і дані: sql/schema.sql і sql/data.sql з гілки feature/database-schema (після виправлення).
+Вивід 07_performance.sql
 
  setseed 
 ---------
