@@ -90,15 +90,9 @@ Else
 END IF;
 
 --Determine the new repair status based on warranty and diagnosis.
-IF v_is_under_warranty THEN
-    UPDATE RepairCases
-    SET repair_status = 'approved'-- гарантія діє, статус ремонту змінюється на "approved"
-    WHERE repair_id = v_repair_id;
-ELSE
-    UPDATE RepairCases
-    SET repair_status = 'under review' -- гарантія не діє, статус ремонту змінюється на "under review", тобто ремонт потребує додаткової верифікації у клієнта.
-    WHERE repair_id = v_repair_id;
-END IF;
+UPDATE RepairCases
+SET repair_status = 'under review'
+WHERE repair_id = v_repair_id;
 
 ---Insert the diagnosis into the Diagnoses table.
 INSERT INTO Diagnoses

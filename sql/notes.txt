@@ -451,3 +451,11 @@ Rework — повторний ремонт
 Return — повернення пристрою
 Таблиці: returns, repaircases
 Створюємо або оновлюємо запис повернення, фіксуємо факт отримання пристрою клієнтом і дату.
+
+NOTICE:  Device successfully returned to customer.
+NOTICE:  Repair ID: 6, Return ID: 5
+
+ return_id | repair_id | received_by_customer |        returned_at         | customer_feedback 
+-----------+-----------+----------------------+----------------------------+-------------------
+         5 |         6 | t                    | 2026-12-05 20:13:35.361282 | test
+(1 row)
