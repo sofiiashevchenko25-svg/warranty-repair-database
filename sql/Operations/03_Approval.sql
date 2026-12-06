@@ -23,6 +23,10 @@ DECLARE
     v_estimated_cost NUMERIC := 100.00; -- Приклад орієнтовної вартості
     v_approval_at TIMESTAMP := CURRENT_TIMESTAMP; -- Дата погодження
 
+    v_is_under_warranty BOOLEAN;
+    v_technician_id INTEGER;
+    v_work_description TEXT;
+
     v_current_status VARCHAR;
     v_approval_id INTEGER;
     v_return_id INTEGER;
@@ -46,20 +50,27 @@ IF NOT EXISTS (SELECT 1 FROM Diagnoses WHERE repair_id = v_repair_id) THEN
 
 
     --бізнес правило гарантійний ремонт завжди безкоштовний
-SELECT repair_status
-INTO v_current_status
-FROM RepairCases
-WHERE repair_id = v_repair_id;
+SELECT rc.repair_status,
+        (
+            d.warranty_duration IS NOT NULL
+            AND d.purchase_date + (d.warranty_duration * INTERVAL '1 month') >= CURRENT_DATE
+        
+        )
+INTO v_current_status, v_is_under_warranty
+FROM RepairCases rc
+JOIN Devices d ON rc.device_id = d.device_id
+WHERE rc.repair_id = v_repair_id
+FOR UPDATE OF rc;
 
-IF v_current_status = 'approved' THEN
-    v_estimated_cost := 0.00;
-
-ELSIF v_current_status = 'under review' THEN
-    NULL; -- Estimated cost remains as provided    
-ElSE
-    RAISE EXCEPTION 'Repair case ID % is not in a valid status for approval. Current status: %', v_repair_id, v_current_status;
+IF v_current_status <> 'under review' THEN
+    RAISE EXCEPTION
+        'Repair case ID % must be under review. Current status: %',
+        v_repair_id, v_current_status;
 END IF;
 
+IF v_is_under_warranty THEN
+    v_estimated_cost := 0.00;
+END IF;
 
 --
 IF NOT v_approved_by_customer
@@ -80,6 +91,32 @@ IF v_approved_by_customer THEN -- cus
         UPDATE RepairCases
         SET repair_status = 'approved'
         WHERE repair_id = v_repair_id;
+
+        SELECT technician_id,
+                COALESCE(
+            NULLIF(recommended_actions, ''),
+            diagnosis_description
+        )
+        INTO v_technician_id, v_work_description
+        FROM Diagnoses
+        WHERE repair_id = v_repair_id;
+
+        INSERT INTO WorkOrderLines (
+        repair_id,
+        technician_id,
+        employee_role,
+        work_description,
+        work_status
+    )
+    VALUES (
+        v_repair_id,
+        v_technician_id,
+        'technician',
+        v_work_description,
+        'waiting'
+    );
+
+
     ELSE
         UPDATE RepairCases
         SET repair_status = 'declined'
@@ -87,8 +124,8 @@ IF v_approved_by_customer THEN -- cus
 
 
     --Create a return record for the declined repair case
-    INSERT INTO Returns (repair_id, recieved_by_customer, customer_feedback, returned_at)
-    VALUES (v_repair_id, FALSE, NULL, NULL)
+    INSERT INTO Returns (repair_id, received_by_customer, customer_feedback, returned_at)
+    VALUES (v_repair_id, FALSE, v_customer_comment, NULL)
     RETURNING return_id INTO v_return_id;
 END IF;
 
