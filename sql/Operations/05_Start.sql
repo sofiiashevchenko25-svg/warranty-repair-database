@@ -15,7 +15,6 @@ DO $$
 DECLARE
     v_repair_id INTEGER := 6; -- Приклад repair_id
     v_technician_id INTEGER := 1; -- Приклад technician_id
-    v_work_description TEXT := 'Test work description'; -- Опис роботи
 
     v_repair_priority VARCHAR;
     v_recieved_at TIMESTAMP;
@@ -44,9 +43,9 @@ BEGIN
 --check if employee is a technician
    PERFORM 1
    FROM Employee
-   WHERE empolyee_id = v_technician_id
-   AND empolyee_role = 'technician'
-   FOR UPDATE
+   WHERE employee_id = v_technician_id
+  AND employee_role = 'technician'
+FOR UPDATE;
 
    IF NOT FOUND THEN
     RAISE EXCEPTION
@@ -77,12 +76,14 @@ SELECT work_line_id
 INTO v_work_line_id
 FROM WorkOrderLines
 WHERE repair_id = v_repair_id
-AND technician_id = v_technician_id
-AND work_status = 'waiting'
+  AND technician_id = v_technician_id
+  AND work_status = 'waiting'
+ORDER BY work_line_id
+LIMIT 1
 FOR UPDATE;
 
 IF FOUND THEN
-    UPDATE Work OrderLines
+    UPDATE WorkOrderLines
     SET work_status = 'started',
         started_at = CURRENT_TIMESTAMP
         WHERE work_line_id = v_work_line_id;

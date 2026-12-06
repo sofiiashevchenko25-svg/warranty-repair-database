@@ -16,6 +16,7 @@ DECLARE
     v_work_line_id INTEGER := 8; -- Приклад work_line_id
     v_work_description TEXT := 'Test work description'; -- Опис виконаної роботи
     
+
     v_work_status VARCHAR;
     v_available_quantity INTEGER;
     v_reserved_quantity INTEGER;
@@ -26,6 +27,7 @@ DECLARE
     v_actual_usage JSONB := '{"6": 1}'::JSONB;   
     v_actual_used_quantity INTEGER;
     v_actual_text TEXT; 
+    v_usage_summary TEXT := '';
 
 
 BEGIN
@@ -48,10 +50,12 @@ BEGIN
 
 
     FOR v_usage IN
-        SELECT usage_id, part_id, quantity
-        FROM PartUsage 
-        WHERE repair_id = v_repair_id
-        ORDER BY part_id, usage_id
+        SELECT pu.usage_id, pu.part_id, pu.quantity,p.part_name
+        FROM PartUsage pu
+        JOIN Parts p 
+        ON p.part_id = pu.part_id
+        WHERE pu.repair_id = v_repair_id
+        ORDER BY pu.part_id, pu.usage_id
         FOR UPDATE
 
     LOOP
@@ -94,22 +98,27 @@ BEGIN
             last_update = CURRENT_TIMESTAMP
         WHERE part_id = v_usage.part_id;
 
-        -- Update PartUsage with actual used quantity
-        IF v_actual_used_quantity = 0 THEN
-            DELETE FROM PartUsage WHERE usage_id = v_usage.usage_id;
-        ELSE
-            UPDATE PartUsage
-            SET quantity = v_actual_used_quantity
-            WHERE usage_id = v_usage.usage_id;
-        END IF;
+            -- Save actual parts usage
+        v_usage_summary := v_usage_summary ||
+            E'\nPart ID ' || v_usage.part_id ||
+            ': reserved ' || v_usage.quantity ||
+            ', used ' || v_actual_used_quantity;
 
+        -- Remove processed reservation
+        DELETE FROM PartUsage
+        WHERE usage_id = v_usage.usage_id;
       
     END LOOP;
 
-    UPDATE WorkOrderLines
+   UPDATE WorkOrderLines
     SET work_status = 'finished',
         completed_at = CURRENT_TIMESTAMP,
-        work_description = v_work_description
+        work_description = v_work_description ||
+            CASE
+                WHEN v_usage_summary <> ''
+                THEN E'\nActual parts usage:' || v_usage_summary
+                ELSE E'\nNo parts used.'
+            END
     WHERE work_line_id = v_work_line_id;
 
     RAISE NOTICE 'Repair work finished successfully. Work Line ID: %, Repair ID: %', v_work_line_id, v_repair_id;

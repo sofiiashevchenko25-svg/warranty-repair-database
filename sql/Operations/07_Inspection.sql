@@ -68,10 +68,35 @@ BEGIN
         WHERE repair_id = v_repair_id
         AND work_status <> 'finished'
     ) 
-    
-    THEN
+     THEN
         RAISE EXCEPTION 'Repair case with ID % has no finished work.',
             v_repair_id;
+    END IF;
+    
+    -- Check that new work was completed after the last inspection
+    IF (
+        SELECT MAX(inspection_date)
+        FROM Inspections
+        WHERE repair_id = v_repair_id
+    ) >= (
+        SELECT MAX(completed_at)
+        FROM WorkOrderLines
+        WHERE repair_id = v_repair_id
+    ) THEN
+
+        RAISE EXCEPTION
+            'New completed work is required before another inspection.';
+    END IF;
+
+
+
+
+
+
+    IF NOT v_passed
+        AND NULLIF(TRIM(v_inspection_comment), '') IS NULL THEN
+         RAISE EXCEPTION
+        'Inspection failure reason must be provided.';
     END IF;
 
 

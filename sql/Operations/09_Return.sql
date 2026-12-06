@@ -15,7 +15,7 @@ BEGIN;
 DO $$
 DECLARE
     v_repair_id INTEGER := 6;
-    v_customer_received BOOLEAN := TRUE;
+    v_customer_received BOOLEAN := FALSE;
     v_customer_feedback TEXT := 'test';
 
     v_repair_status VARCHAR;
