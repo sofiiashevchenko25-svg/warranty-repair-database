@@ -113,7 +113,7 @@ CREATE TABLE WorkOrderLines(
     started_at TIMESTAMP,
     completed_at TIMESTAMP,
     work_status VARCHAR NOT NULL
-        CHECK (work_status IN ('waiting', 'started', 'finished'))
+        CHECK (work_status IN ('waiting', 'started', 'finished')),
 
     CHECK (completed_at IS NULL OR (
         started_at IS NOT NULL
