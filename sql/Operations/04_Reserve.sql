@@ -27,10 +27,29 @@ DECLARE
     v_available_quantity INTEGER;
     v_reserved_quantity INTEGER;
     v_free_quantity INTEGER;
-
+    v_repair_status VARCHAR;
     V_usage_id INTEGER; -- змінна для виведення usage_id після вставки в PartUsage
 
 BEGIN
+
+
+SELECT repair_status
+INTO v_repair_status
+FROM RepairCases 
+WHERE repair_id = v_repair_id
+FOR UPDATE;
+
+IF NOT FOUND THEN
+    RAISE EXCEPTION 'Repair case ID % does not exist.', v_repair_id;
+END IF;
+
+IF v_repair_status NOT IN ('approved', 'being repaired') THEN
+    RAISE EXCEPTION
+        'Cannot reserve parts for repair with status %.',
+        v_repair_status;
+END IF;
+
+
 --Check approval exists for the repair case
 IF NOT EXISTS (SELECT 1 FROM WorkApprovals WHERE repair_id = v_repair_id AND approved_by_customer = TRUE) THEN
         RAISE EXCEPTION 'Approval does not exist for repair case ID %.', v_repair_id;
