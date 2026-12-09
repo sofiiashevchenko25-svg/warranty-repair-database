@@ -1,0 +1,6 @@
+BEGIN
+T1: free = 1, time 19:15:08
+
+T1: reserved rows = 1
+T1: COMMIT, time 19:15:11
+COMMIT

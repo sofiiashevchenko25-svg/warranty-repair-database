@@ -62,6 +62,7 @@ IF EXISTS (
     FROM PartUsage
     WHERE repair_id = v_repair_id
       AND part_id = v_part_id
+      AND NOT is_consumed   -- активний резерв; уже списані деталі не заважають новому резерву
 ) THEN
     RAISE EXCEPTION
         'Part ID % is already reserved for repair case ID %.',

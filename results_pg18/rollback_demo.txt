@@ -1,0 +1,15 @@
+=== Відкат 1: бракує деталей (04_Reserve, part_id = 3)
+BEFORE: Inventory, part 3: available=5, reserved=5 | PartUsage rows for repair 6: 0
+BEGIN
+ERROR:  Not enough available quantity to reserve. Available: 0, Requested: 1
+ROLLBACK
+AFTER:  Inventory, part 3: available=5, reserved=5 | PartUsage rows for repair 6: 0
+=== Відкат 2: помилка після першої зміни
+BEFORE: part 1 quantity_reserved = 0
+BEGIN
+UPDATE 1
+inside the transaction (after UPDATE): quantity_reserved = 1
+ERROR:  new row for relation "partusage" violates check constraint "partusage_quantity_check"
+DETAIL:  Failing row contains (5, 6, 1, 0, f).
+ROLLBACK
+AFTER:  part 1 quantity_reserved = 0 | PartUsage rows for repair 6: 0

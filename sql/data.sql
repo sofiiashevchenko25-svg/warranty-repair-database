@@ -52,7 +52,7 @@ VALUES
 INSERT INTO Inventory
     (part_id, quantity_available, quantity_reserved, last_update)
 VALUES
-    (1, 8, 1, '2026-12-02 09:00'),
+    (1, 8, 0, '2026-12-02 09:00'),   -- резерв ремонту 1 уже списано
     (2, 12, 0, '2026-12-02 09:00'),
     (3, 5, 1, '2026-12-02 09:00'),
     (4, 0, 0, '2026-12-02 09:00'),
@@ -103,12 +103,12 @@ VALUES
     (3, 6, 'trainee','Assist with speaker module replacement',NULL, NULL, 'waiting');
 
 INSERT INTO PartUsage
-    (repair_id, part_id, quantity)
+    (repair_id, part_id, quantity, is_consumed)
 VALUES
-    (1, 1, 1),
-    (5, 2, 1),
-    (3, 3, 1),
-    (5, 5, 1);
+    (1, 1, 1, TRUE),    -- ремонт 1 завершено: деталь списана
+    (5, 2, 1, TRUE),
+    (3, 3, 1, FALSE),   -- ремонт 3 ще триває: деталь лише зарезервована
+    (5, 5, 1, TRUE);
 
 INSERT INTO Inspections
     (repair_id, inspector_id, employee_role,

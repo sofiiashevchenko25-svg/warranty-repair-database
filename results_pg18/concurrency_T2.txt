@@ -1,0 +1,5 @@
+T2: start, time 19:15:09
+BEGIN
+T2: got lock, free = 0, time 19:15:11
+T2: reserved rows = 0
+ROLLBACK

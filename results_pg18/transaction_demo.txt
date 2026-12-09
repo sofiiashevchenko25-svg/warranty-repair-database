@@ -1,0 +1,39 @@
+ part_id | quantity_available | quantity_reserved 
+---------+--------------------+-------------------
+       1 |                  8 |                 0
+(1 row)
+
+ partusage_rows_repair_3 
+-------------------------
+                       1
+(1 row)
+
+BEGIN
+INSERT 0 1
+ERROR:  new row for relation "inventory" violates check constraint "inventory_check"
+DETAIL:  Failing row contains (1, 8, 100, 2026-12-09 19:15:13.161678).
+ROLLBACK
+ part_id | quantity_available | quantity_reserved 
+---------+--------------------+-------------------
+       1 |                  8 |                 0
+(1 row)
+
+ partusage_rows_repair_3 
+-------------------------
+                       1
+(1 row)
+
+BEGIN
+INSERT 0 1
+UPDATE 1
+COMMIT
+ part_id | quantity_available | quantity_reserved 
+---------+--------------------+-------------------
+       1 |                  8 |                 1
+(1 row)
+
+ partusage_rows_repair_3 
+-------------------------
+                       2
+(1 row)
+

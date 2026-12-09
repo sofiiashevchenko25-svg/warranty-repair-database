@@ -1,0 +1,13 @@
+ERROR:  duplicate key value violates unique constraint "devices_serial_number_key"
+DETAIL:  Key (serial_number)=(H9K4M2X7Q1) already exists.
+ERROR:  new row for relation "inventory" violates check constraint "inventory_check"
+DETAIL:  Failing row contains (2, 12, 13, 2026-12-02 09:00:00).
+ERROR:  new row for relation "repaircases" violates check constraint "repaircases_repair_priority_check"
+DETAIL:  Failing row contains (6, 1, 4, Test, 2026-12-09 19:15:07.9892, received, urgent).
+ERROR:  insert or update on table "diagnoses" violates foreign key constraint "diagnoses_repair_id_fkey"
+DETAIL:  Key (repair_id)=(9999) is not present in table "repaircases".
+ devices | reserved_part_2 | repairs | diagnoses 
+---------+-----------------+---------+-----------
+       5 |               0 |       5 |         5
+(1 row)
+

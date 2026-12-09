@@ -77,9 +77,10 @@ DROP INDEX IF EXISTS idx_wol_waiting;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT r.repair_id, d.brand, d.model, r.repair_priority, r.received_at
 FROM RepairCases r
-JOIN WorkOrderLines w ON w.repair_id = r.repair_id
 JOIN Devices d ON d.device_id = r.device_id
-WHERE w.work_status = 'waiting'
+WHERE r.repair_status IN ('approved', 'being repaired')
+  AND EXISTS (SELECT 1 FROM WorkOrderLines w
+              WHERE w.repair_id = r.repair_id AND w.work_status = 'waiting')
 ORDER BY CASE r.repair_priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
          r.received_at;
 
@@ -90,17 +91,19 @@ ANALYZE WorkOrderLines;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT r.repair_id, d.brand, d.model, r.repair_priority, r.received_at
 FROM RepairCases r
-JOIN WorkOrderLines w ON w.repair_id = r.repair_id
 JOIN Devices d ON d.device_id = r.device_id
-WHERE w.work_status = 'waiting'
+WHERE r.repair_status IN ('approved', 'being repaired')
+  AND EXISTS (SELECT 1 FROM WorkOrderLines w
+              WHERE w.repair_id = r.repair_id AND w.work_status = 'waiting')
 ORDER BY CASE r.repair_priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
          r.received_at;
 
 -- Перевірка: кількість рядків у черзі
 SELECT count(*) AS queue_rows
 FROM RepairCases r
-JOIN WorkOrderLines w ON w.repair_id = r.repair_id
-WHERE w.work_status = 'waiting';
+WHERE r.repair_status IN ('approved', 'being repaired')
+  AND EXISTS (SELECT 1 FROM WorkOrderLines w
+              WHERE w.repair_id = r.repair_id AND w.work_status = 'waiting');
 
 -- 4. Розмір таблиць та індексів
 SELECT relname AS name, pg_size_pretty(pg_relation_size(oid)) AS size

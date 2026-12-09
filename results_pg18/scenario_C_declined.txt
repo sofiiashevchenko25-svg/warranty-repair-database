@@ -1,0 +1,35 @@
+>>> 01_InTake
+NOTICE:  New repair case created with ID: 6
+state: status=received | part 1: available=8, reserved=0
+        work_lines: - | part_usage: -
+        inspections: - | approval: -
+        return: -
+>>> 02_Diagnostic
+NOTICE:  Diagnosis created. ID: 6
+NOTICE:  Repair case ID 6 updated to status: under review
+NOTICE:  Warranty active: t
+state: status=under review | part 1: available=8, reserved=0
+        work_lines: - | part_usage: -
+        inspections: - | approval: -
+        return: -
+>>> 03_Approval (FALSE — відмова)
+NOTICE:  Customer approval recorded. Approval ID: 5
+NOTICE:  Repair case ID 6 updated to status: declined
+NOTICE:  Return record created. Return ID: 4
+state: status=declined | part 1: available=8, reserved=0
+        work_lines: - | part_usage: -
+        inspections: - | approval: approved=false, cost=0.00
+        return: received=false
+>>> 04_Reserve
+ERROR:  Cannot reserve parts for repair with status declined.
+state: status=declined | part 1: available=8, reserved=0
+        work_lines: - | part_usage: -
+        inspections: - | approval: approved=false, cost=0.00
+        return: received=false
+>>> 09_Return (клієнт забирає)
+NOTICE:  Device successfully returned to customer.
+NOTICE:  Repair ID: 6, Return ID: 4
+state: status=declined | part 1: available=8, reserved=0
+        work_lines: - | part_usage: -
+        inspections: - | approval: approved=false, cost=0.00
+        return: received=true

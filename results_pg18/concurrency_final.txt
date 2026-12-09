@@ -1,0 +1,5 @@
+ part_id | quantity_available | quantity_reserved 
+---------+--------------------+-------------------
+       1 |                  1 |                 1
+(1 row)
+

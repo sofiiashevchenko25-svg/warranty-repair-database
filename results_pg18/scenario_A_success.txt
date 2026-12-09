@@ -1,0 +1,56 @@
+>>> 01_InTake
+NOTICE:  New repair case created with ID: 6
+state: status=received | part 1: available=8, reserved=0
+        work_lines: - | part_usage: -
+        inspections: - | approval: -
+        return: -
+>>> 02_Diagnostic
+NOTICE:  Diagnosis created. ID: 6
+NOTICE:  Repair case ID 6 updated to status: under review
+NOTICE:  Warranty active: t
+state: status=under review | part 1: available=8, reserved=0
+        work_lines: - | part_usage: -
+        inspections: - | approval: -
+        return: -
+>>> 03_Approval
+NOTICE:  Customer approval recorded. Approval ID: 5
+NOTICE:  Repair case ID 6 updated to status: approved
+state: status=approved | part 1: available=8, reserved=0
+        work_lines: 8:waiting | part_usage: -
+        inspections: - | approval: approved=true, cost=0.00
+        return: -
+>>> 04_Reserve
+NOTICE:  Part reserved successfully. Usage ID: 5, Reserved Quantity: 1
+NOTICE:  Repair ID: 6, Part ID: 1, New Reserved Quantity: 1
+state: status=approved | part 1: available=8, reserved=1
+        work_lines: 8:waiting | part_usage: #5(part 1, qty 1, consumed=false)
+        inspections: - | approval: approved=true, cost=0.00
+        return: -
+>>> 05_Start
+NOTICE:  Repair work started successfully. Work Line ID: 8, Repair ID: 6, Technician ID: 1
+state: status=being repaired | part 1: available=8, reserved=1
+        work_lines: 8:started | part_usage: #5(part 1, qty 1, consumed=false)
+        inspections: - | approval: approved=true, cost=0.00
+        return: -
+>>> 06_Finish
+NOTICE:  Repair work finished successfully. Work Line ID: 8, Repair ID: 6
+state: status=being repaired | part 1: available=7, reserved=0
+        work_lines: 8:finished | part_usage: #5(part 1, qty 1, consumed=true)
+        inspections: - | approval: approved=true, cost=0.00
+        return: -
+>>> 07_Inspection
+NOTICE:  Inspection recorded successfully.
+NOTICE:  Inspection ID: 5, Repair ID: 6, Passed: t
+NOTICE:  Repair status: ready
+NOTICE:  Return record created. Return ID: 4
+state: status=ready | part 1: available=7, reserved=0
+        work_lines: 8:finished | part_usage: #5(part 1, qty 1, consumed=true)
+        inspections: #5:passed | approval: approved=true, cost=0.00
+        return: received=false
+>>> 09_Return (клієнт забирає)
+NOTICE:  Device successfully returned to customer.
+NOTICE:  Repair ID: 6, Return ID: 4
+state: status=ready | part 1: available=7, reserved=0
+        work_lines: 8:finished | part_usage: #5(part 1, qty 1, consumed=true)
+        inspections: #5:passed | approval: approved=true, cost=0.00
+        return: received=true

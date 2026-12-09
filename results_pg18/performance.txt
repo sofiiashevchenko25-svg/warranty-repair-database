@@ -1,0 +1,139 @@
+ setseed 
+---------
+ 
+(1 row)
+
+INSERT 0 20000
+INSERT 0 30000
+INSERT 0 60000
+INSERT 0 60000
+ANALYZE
+       table_name       | count 
+------------------------+-------
+ Devices                | 30005
+ RepairCases            | 60005
+ WorkOrderLines         | 60007
+ WorkOrderLines waiting |  1875
+(4 rows)
+
+DROP INDEX
+NOTICE:  index "idx_repaircases_device" does not exist, skipping
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1371.09..1371.09 rows=3 width=23) (actual time=1.178..1.178 rows=1.00 loops=1)
+   Sort Key: received_at
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=621
+   ->  Seq Scan on repaircases r  (cost=0.00..1371.06 rows=3 width=23) (actual time=0.154..1.176 rows=1.00 loops=1)
+         Filter: (device_id = 1000)
+         Rows Removed by Filter: 60004
+         Buffers: shared hit=621
+ Planning:
+   Buffers: shared hit=24
+ Planning Time: 0.051 ms
+ Execution Time: 1.181 ms
+(12 rows)
+
+CREATE INDEX
+ANALYZE
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=15.75..15.76 rows=3 width=23) (actual time=0.013..0.014 rows=1.00 loops=1)
+   Sort Key: received_at
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=1 read=2
+   ->  Bitmap Heap Scan on repaircases r  (cost=4.31..15.73 rows=3 width=23) (actual time=0.011..0.012 rows=1.00 loops=1)
+         Recheck Cond: (device_id = 1000)
+         Heap Blocks: exact=1
+         Buffers: shared hit=1 read=2
+         ->  Bitmap Index Scan on idx_repaircases_device  (cost=0.00..4.31 rows=3 width=0) (actual time=0.008..0.008 rows=1.00 loops=1)
+               Index Cond: (device_id = 1000)
+               Index Searches: 1
+               Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=23 read=1
+ Planning Time: 0.120 ms
+ Execution Time: 0.021 ms
+(16 rows)
+
+DROP INDEX
+NOTICE:  index "idx_wol_waiting" does not exist, skipping
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=2979.69..2979.93 rows=97 width=36) (actual time=6.809..6.849 rows=1874.00 loops=1)
+   Sort Key: (CASE r.repair_priority WHEN 'high'::text THEN 1 WHEN 'medium'::text THEN 2 ELSE 3 END), r.received_at
+   Sort Method: quicksort  Memory: 162kB
+   Buffers: shared hit=6975
+   ->  Nested Loop  (cost=1409.82..2976.49 rows=97 width=36) (actual time=2.504..6.171 rows=1874.00 loops=1)
+         Buffers: shared hit=6975
+         ->  Hash Right Semi Join  (cost=1409.54..2897.26 rows=97 width=21) (actual time=2.501..4.690 rows=1874.00 loops=1)
+               Hash Cond: (w.repair_id = r.repair_id)
+               Buffers: shared hit=1353
+               ->  Seq Scan on workorderlines w  (cost=0.00..1482.09 rows=1892 width=4) (actual time=0.003..2.013 rows=1875.00 loops=1)
+                     Filter: ((work_status)::text = 'waiting'::text)
+                     Rows Removed by Filter: 58132
+                     Buffers: shared hit=732
+               ->  Hash  (cost=1371.06..1371.06 rows=3078 width=21) (actual time=2.495..2.496 rows=3069.00 loops=1)
+                     Buckets: 4096  Batches: 1  Memory Usage: 205kB
+                     Buffers: shared hit=621
+                     ->  Seq Scan on repaircases r  (cost=0.00..1371.06 rows=3078 width=21) (actual time=0.002..2.323 rows=3069.00 loops=1)
+                           Filter: ((repair_status)::text = ANY ('{approved,"being repaired"}'::text[]))
+                           Rows Removed by Filter: 56936
+                           Buffers: shared hit=621
+         ->  Index Scan using devices_pkey on devices d  (cost=0.29..0.81 rows=1 width=19) (actual time=0.001..0.001 rows=1.00 loops=1874)
+               Index Cond: (device_id = r.device_id)
+               Index Searches: 1874
+               Buffers: shared hit=5622
+ Planning:
+   Buffers: shared hit=54 read=2
+ Planning Time: 0.185 ms
+ Execution Time: 6.915 ms
+(28 rows)
+
+CREATE INDEX
+ANALYZE
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1568.71..1568.94 rows=94 width=36) (actual time=5.186..5.225 rows=1874.00 loops=1)
+   Sort Key: (CASE r.repair_priority WHEN 'high'::text THEN 1 WHEN 'medium'::text THEN 2 ELSE 3 END), r.received_at
+   Sort Method: quicksort  Memory: 162kB
+   Buffers: shared hit=6915 read=7
+   ->  Nested Loop  (cost=108.94..1565.63 rows=94 width=36) (actual time=0.385..4.521 rows=1874.00 loops=1)
+         Buffers: shared hit=6915 read=7
+         ->  Hash Semi Join  (cost=108.66..1488.85 rows=94 width=21) (actual time=0.383..3.106 rows=1874.00 loops=1)
+               Hash Cond: (r.repair_id = w.repair_id)
+               Buffers: shared hit=1293 read=7
+               ->  Seq Scan on repaircases r  (cost=0.00..1371.06 rows=3078 width=21) (actual time=0.003..2.503 rows=3069.00 loops=1)
+                     Filter: ((repair_status)::text = ANY ('{approved,"being repaired"}'::text[]))
+                     Rows Removed by Filter: 56936
+                     Buffers: shared hit=621
+               ->  Hash  (cost=85.76..85.76 rows=1832 width=4) (actual time=0.378..0.378 rows=1875.00 loops=1)
+                     Buckets: 2048  Batches: 1  Memory Usage: 82kB
+                     Buffers: shared hit=672 read=7
+                     ->  Index Only Scan using idx_wol_waiting on workorderlines w  (cost=0.28..85.76 rows=1832 width=4) (actual time=0.009..0.298 rows=1875.00 loops=1)
+                           Heap Fetches: 1875
+                           Index Searches: 1
+                           Buffers: shared hit=672 read=7
+         ->  Index Scan using devices_pkey on devices d  (cost=0.29..0.81 rows=1 width=19) (actual time=0.001..0.001 rows=1.00 loops=1874)
+               Index Cond: (device_id = r.device_id)
+               Index Searches: 1874
+               Buffers: shared hit=5622
+ Planning:
+   Buffers: shared hit=40 read=1
+ Planning Time: 0.170 ms
+ Execution Time: 5.291 ms
+(28 rows)
+
+ queue_rows 
+------------
+       1874
+(1 row)
+
+          name          |  size   
+------------------------+---------
+ idx_repaircases_device | 1856 kB
+ idx_wol_waiting        | 64 kB
+ repaircases            | 4968 kB
+ workorderlines         | 5856 kB
+(4 rows)
+

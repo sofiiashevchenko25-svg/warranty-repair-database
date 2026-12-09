@@ -1,0 +1,29 @@
+                                                         version                                                          
+--------------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+ repair_id | brand |           model           | repair_priority |     received_at     
+-----------+-------+---------------------------+-----------------+---------------------
+         3 | Apple | AirPods Pro 3 (MTJV3UA/A) | medium          | 2026-11-30 14:20:00
+(1 row)
+
+ high_priority_waiting 
+-----------------------
+                     0
+(1 row)
+
+        part_name        | total_used 
+-------------------------+------------
+ Laptop Battery          |          1
+ Laptop Power Supply     |          1
+ MacBook Air Cooling Fan |          1
+(3 rows)
+
+   technician    | finished_works | passed_works 
+-----------------+----------------+--------------
+ Lecya Us        |              1 |            1
+ Mykola Dotsenko |              2 |            1
+ Oksana Homenko  |              1 |            1
+(3 rows)
+

@@ -13,7 +13,7 @@ BEGIN;
 DO $$
 DECLARE
     v_repair_id INTEGER := 6; -- Приклад repair_id
-    v_work_line_id INTEGER := 8; -- Приклад work_line_id
+    v_work_line_id INTEGER := NULL; -- NULL = взяти розпочату роботу цього ремонту автоматично
     v_work_description TEXT := 'Test work description'; -- Опис виконаної роботи
     
 
@@ -24,13 +24,22 @@ DECLARE
     v_usage RECORD; -- для збереження результатів SELECT з PartUsage
     
     --quantity_used
-    v_actual_usage JSONB := '{"6": 1}'::JSONB;   
+    v_actual_usage JSONB := '{"1": 1}'::JSONB;   -- ключ = part_id, значення = фактично використана кількість
     v_actual_used_quantity INTEGER;
     v_actual_text TEXT; 
     v_usage_summary TEXT := '';
 
 
 BEGIN
+-- Якщо робота не вказана, беремо розпочату роботу цього ремонту
+    IF v_work_line_id IS NULL THEN
+        SELECT work_line_id INTO v_work_line_id
+        FROM WorkOrderLines
+        WHERE repair_id = v_repair_id AND work_status = 'started'
+        ORDER BY started_at DESC
+        LIMIT 1;
+    END IF;
+
 --Check if work record exists and has status 'started'
     SELECT work_status
     INTO v_work_status
@@ -55,15 +64,16 @@ BEGIN
         JOIN Parts p 
         ON p.part_id = pu.part_id
         WHERE pu.repair_id = v_repair_id
+          AND NOT pu.is_consumed   -- лише активні резерви: уже списані деталі не списуємо вдруге
         ORDER BY pu.part_id, pu.usage_id
-        FOR UPDATE
+        FOR UPDATE OF pu
 
     LOOP
 
        -- Get the actual used quantity 
-        v_actual_text := v_actual_usage ->> v_usage.usage_id::TEXT;
+        v_actual_text := v_actual_usage ->> v_usage.part_id::TEXT;
         IF v_actual_text IS NULL OR v_actual_text !~ '^[0-9]+$' THEN
-            RAISE EXCEPTION 'Actual used quantity for usage_id % is missing or invalid.', v_usage.usage_id;
+            RAISE EXCEPTION 'Actual used quantity for part_id % is missing or invalid.', v_usage.part_id;
         END IF;
 
         v_actual_used_quantity := v_actual_text::INTEGER;
@@ -105,9 +115,15 @@ BEGIN
             ', used ' || v_actual_used_quantity;
 
         -- Save actual parts usage
-        UPDATE PartUsage
-        SET quantity = v_actual_used_quantity
-        WHERE usage_id = v_usage.usage_id;
+        IF v_actual_used_quantity = 0 THEN
+            -- деталь не знадобилася: резерв знято, рядок резерву видаляємо
+            DELETE FROM PartUsage WHERE usage_id = v_usage.usage_id;
+        ELSE
+            UPDATE PartUsage
+            SET quantity = v_actual_used_quantity,
+                is_consumed = TRUE
+            WHERE usage_id = v_usage.usage_id;
+        END IF;
       
     END LOOP;
 

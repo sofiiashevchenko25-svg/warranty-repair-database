@@ -72,7 +72,8 @@ CREATE TABLE PartUsage(
     repair_id INTEGER NOT NULL REFERENCES RepairCases(repair_id),
     part_id INTEGER NOT NULL REFERENCES Parts(part_id),
     quantity INTEGER NOT NULL
-        CHECK (quantity > 0)
+        CHECK (quantity > 0),
+    is_consumed BOOLEAN NOT NULL DEFAULT FALSE   -- FALSE = резерв, TRUE = списано при завершенні роботи
 );
 
 CREATE TABLE Diagnoses (
